@@ -1,0 +1,11 @@
+# Nmap 7.99 scan initiated Wed Jul  1 07:22:41 2026 as: /usr/lib/nmap/nmap -sS -sV -Pn -n -oN nmap_r1_baseline.txt 192.168.1.1
+Nmap scan report for 192.168.1.1
+Host is up (0.0091s latency).
+Not shown: 999 closed tcp ports (reset)
+PORT   STATE SERVICE VERSION
+23/tcp open  telnet  Cisco router telnetd
+MAC Address: CA:01:82:AC:00:00 (Unknown)
+Service Info: OS: IOS; Device: router; CPE: cpe:/o:cisco:ios
+
+Service detection performed. Please report any incorrect results at https://nmap.org/submit/ .
+# Nmap done at Wed Jul  1 07:22:54 2026 -- 1 IP address (1 host up) scanned in 12.82 seconds
