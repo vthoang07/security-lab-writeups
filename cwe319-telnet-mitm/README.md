@@ -2,7 +2,7 @@
 
 ## 1. TL;DR
 
-Reproduced a real-world credential exposure scenario in an isolated GNS3 lab: a Cisco router with Telnet management access, an attacker on the same LAN, a victim workstation using SecureCRT with Telnet protocol. Demonstrated that switched network segmentation does not prevent credential leakage — an on-path attacker using ARP spoofing intercepts the full session in cleartext. Extracted VTY and enable-mode credentials with two independent tools (arpspoof + Wireshark; bettercap + tcpdump). Deployed SSH remediation on the router, captured post-mitigation traffic, and verified the credential is no longer recoverable.
+Reproduced a real-world credential exposure scenario in an isolated GNS3 lab: a Cisco router with Telnet management access, an attacker on the same LAN, a victim workstation using SecureCRT with Telnet protocol. Demonstrated that switched network segmentation does not prevent credential leakage — an on-path attacker using ARP spoofing intercepts the full session in cleartext. Extracted VTY and enable-mode credentials with two independent tools (arpspoof + Wireshark; bettercap + tcpdump). Deployed SSH remediation on the router, captured post-mitigation traffic, and verified the credentials are no longer recoverable.
 
 ---
 
@@ -77,6 +77,7 @@ Lab-only, published intentionally as part of the evidence chain:
 | SecureCRT | 9.7.3 (30-day evaluation) |
 | bettercap | 2.32+ |
 | Wireshark / tshark | 4.6.7 |
+
 ---
 
 ## 5. Phase 1 — Reconnaissance
@@ -87,7 +88,7 @@ The reconnaissance phase establishes attack surface visibility from the attacker
 
 **Question**: *How many hosts are alive in this subnet, and what do their MAC addresses tell me about the environment?*
 
- ARP-based host discovery scans the local segment without triggering higher-layer probes:
+ARP-based host discovery scans the local segment without triggering higher-layer probes:
 
 ```bash
 sudo nmap -sn -n --max-retries 1 --host-timeout 5s 192.168.1.0/24 -oN nmap_discovery.txt
@@ -247,7 +248,7 @@ Full configuration file: [`configs/r1_telnet_vulnerable.txt`](./configs/r1_telne
 
 **Question**: *Is being on the same LAN enough to sniff the victim's Telnet session?*
 
-A common misconception is that shared broadcast domain implies shared traffic visibility. This assumption dates back to the hub era. Modern switches use MAC learning: after the first few frames, unicast traffic between two endpoints is forwarded only to the correct ports. An attacker's NIC on a third port sees nothing.
+A common misconception is that a shared broadcast domain implies shared traffic visibility. This assumption dates back to the hub era. Modern switches use MAC learning: after the first few frames, unicast traffic between two endpoints is forwarded only to the correct ports. An attacker's NIC on a third port sees nothing.
 
 Test setup:
 1. Kali starts Wireshark on `eth0` with filter `tcp.port == 23` (Telnet port).
@@ -284,7 +285,7 @@ Without this, packets arrive at Kali but are dropped instead of forwarded. The v
 
 **Verify ARP baseline on victim:**
 ```text
-C: > arp -a
+C:> arp -a
 Interface: 192.168.1.20
 Internet Address      Physical Address      Type
 192.168.1.1           ca-01-82-ac-00-00     dynamic
@@ -437,7 +438,7 @@ arp -a  # Confirm 192.168.1.1 restored to R1's real MAC.
 
 ## 7. Impact Assessment
 
-The credential extracted in Phase 2 is not a low-value asset. This section quantifies what an attacker can do with `Cisco@2025` and `EnableCisco@2025` in a realistic telecom environment.
+The credentials extracted in Phase 2 are not low-value assets. This section quantifies what an attacker can do with `Cisco@2025` and `EnableCisco@2025` in a realistic telecom environment.
 
 ### 7.1 Immediate Capabilities
 
@@ -732,7 +733,7 @@ Section 8.4 covered the metadata that SSH exposes: server banner, algorithm nego
 - When administrators are active, and for how long.
 - Approximate command volume (from packet size distribution).
 
-These do not compromise the current session, but they enable **targeted reconnaissance** for future attacks. An attacker who learns that R1 runs IOS 15.2 can search CVE databases for exploitation techniques specific to that image; the attacker who learns that administrators active hours are 09:00-17:00 UTC+7 can time attacks accordingly.
+These do not compromise the current session, but they enable **targeted reconnaissance** for future attacks. An attacker who learns that R1 runs IOS 15.2 can search CVE databases for exploitation techniques specific to that image; the attacker who learns that administrators' active hours are 09:00-17:00 UTC+7 can time attacks accordingly.
 
 Defense against metadata leakage requires tools SSH itself does not provide: jump hosts, VPN wrapping, out-of-band management networks. These are not CWE-319 controls. They are what a mature posture layers on top after CWE-319 is closed.
 
