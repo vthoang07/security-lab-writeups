@@ -1,0 +1,33 @@
+﻿754-#
+755-
+756-SecRule REQUEST_HEADERS:Host "@rx (?:^([\d.]+|\[[\da-f:]+\]|[\da-f:]+)(:[\d]+)?$)" \
+757:    "id:920350,\
+758-    phase:1,\
+759-    block,\
+760-    t:none,\
+761-    msg:'Host header is a numeric IP address',\
+762-    logdata:'%{MATCHED_VAR}',\
+763-    tag:'application-multi',\
+764-    tag:'language-multi',\
+765-    tag:'platform-multi',\
+766-    tag:'attack-protocol',\
+767-    tag:'paranoia-level/1',\
+768-    tag:'OWASP_CRS',\
+769-    tag:'OWASP_CRS/PROTOCOL-ENFORCEMENT',\
+--
+1686-# [ SAP CRM Java vulnerability CVE-2018-2380 - Exploit tested: https://www.exploit-db.com/exploits/44292 ]
+1687-#
+1688-SecRule REQUEST_URI_RAW|REQUEST_HEADERS|ARGS|ARGS_NAMES|REQUEST_BODY "@validateByteRange 32-36,38-126" \
+1689:    "id:920272,\
+1690-    phase:2,\
+1691-    block,\
+1692-    t:none,t:urlDecodeUni,\
+1693-    msg:'Invalid character in request (outside of printable chars below ascii 127)',\
+1694-    logdata:'%{MATCHED_VAR_NAME}=%{MATCHED_VAR}',\
+1695-    tag:'application-multi',\
+1696-    tag:'language-multi',\
+1697-    tag:'platform-multi',\
+1698-    tag:'attack-protocol',\
+1699-    tag:'paranoia-level/3',\
+1700-    tag:'OWASP_CRS',\
+1701-    tag:'OWASP_CRS/PROTOCOL-ENFORCEMENT',\

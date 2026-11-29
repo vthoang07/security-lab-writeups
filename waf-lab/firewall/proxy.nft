@@ -1,0 +1,20 @@
+#!/usr/sbin/nft -f
+# Proxy filtering - WAF lab
+# Flow matrix:
+#   #1  any -> proxy TCP/80   (WAF)           ACCEPT (default policy)
+#   #4  any -> proxy TCP/8080 (lb, no WAF)    DROP from the host-only network
+#
+# The WAF container reaches the lb container over the internal Docker network
+# "waflab", not through the published port 8080, so this does not affect it.
+
+table inet waflab
+delete table inet waflab
+
+table inet waflab {
+    chain prerouting {
+        type filter hook prerouting priority -150; policy accept;
+
+        iifname "eth1" tcp dport 8080 limit rate 5/minute log prefix "WAFLAB-DROP: "
+        iifname "eth1" tcp dport 8080 counter drop comment "flow 4: lb without WAF"
+    }
+}

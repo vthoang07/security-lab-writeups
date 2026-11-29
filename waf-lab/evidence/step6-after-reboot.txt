@@ -1,0 +1,10 @@
+﻿ 14:27:41 up 5 min,  1 user,  load average: 1.09, 1.39, 0.72
+active
+table inet waflab {
+	chain prerouting {
+		type filter hook prerouting priority mangle; policy accept;
+		iifname "eth1" tcp dport 3000 ip saddr 192.168.56.30 counter packets 7 bytes 454 accept comment "flow 2: proxy -> juice shop"
+		iifname "eth1" tcp dport 3000 limit rate 5/minute log prefix "WAFLAB-DROP: "
+		iifname "eth1" tcp dport 3000 counter packets 3 bytes 156 drop comment "flow 3: WAF bypass"
+	}
+}

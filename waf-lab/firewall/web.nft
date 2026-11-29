@@ -1,0 +1,24 @@
+#!/usr/sbin/nft -f
+# Backend filtering (web1, web2) - WAF lab
+# Flow matrix:
+#   #2  proxy 192.168.56.30 -> web TCP/3000   ACCEPT
+#   #3  any other source    -> web TCP/3000   DROP (bypass of the WAF)
+#
+# Docker 29 manages its rules with nftables, so the iptables DOCKER-USER chain
+# cannot be used. This table hooks prerouting before Docker's DNAT
+# (priority -150 < dstnat -100), so it sees the original destination port.
+# Only the host-only interface eth1 is filtered: Vagrant SSH (eth0) is untouched.
+
+# Recreate the table on each load (idempotent)
+table inet waflab
+delete table inet waflab
+
+table inet waflab {
+    chain prerouting {
+        type filter hook prerouting priority -150; policy accept;
+
+        iifname "eth1" tcp dport 3000 ip saddr 192.168.56.30 counter accept comment "flow 2: proxy -> juice shop"
+        iifname "eth1" tcp dport 3000 limit rate 5/minute log prefix "WAFLAB-DROP: "
+        iifname "eth1" tcp dport 3000 counter drop comment "flow 3: WAF bypass"
+    }
+}

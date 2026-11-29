@@ -1,0 +1,12 @@
+[Unit]
+Description=WAF lab nftables filtering (loaded after Docker)
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/nft -f /etc/waflab/firewall.nft
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

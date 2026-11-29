@@ -1,0 +1,10 @@
+﻿table inet waflab {
+	chain prerouting {
+		type filter hook prerouting priority mangle; policy accept;
+		iifname "eth1" tcp dport 8080 limit rate 5/minute log prefix "WAFLAB-DROP: "
+		iifname "eth1" tcp dport 8080 counter packets 3 bytes 156 drop comment "flow 4: lb without WAF"
+	}
+}
+Nov 29 14:07:06 proxy kernel: WAFLAB-DROP: IN=eth1 OUT= MAC=08:00:27:70:a6:70:0a:00:27:00:00:13:08:00 SRC=192.168.56.1 DST=192.168.56.30 LEN=52 TOS=0x00 PREC=0x00 TTL=128 ID=35856 DF PROTO=TCP SPT=61997 DPT=8080 WINDOW=65535 RES=0x00 SYN URGP=0 
+Nov 29 14:07:07 proxy kernel: WAFLAB-DROP: IN=eth1 OUT= MAC=08:00:27:70:a6:70:0a:00:27:00:00:13:08:00 SRC=192.168.56.1 DST=192.168.56.30 LEN=52 TOS=0x00 PREC=0x00 TTL=128 ID=35857 DF PROTO=TCP SPT=61997 DPT=8080 WINDOW=65535 RES=0x00 SYN URGP=0 
+Nov 29 14:07:09 proxy kernel: WAFLAB-DROP: IN=eth1 OUT= MAC=08:00:27:70:a6:70:0a:00:27:00:00:13:08:00 SRC=192.168.56.1 DST=192.168.56.30 LEN=52 TOS=0x00 PREC=0x00 TTL=128 ID=35858 DF PROTO=TCP SPT=61997 DPT=8080 WINDOW=65535 RES=0x00 SYN URGP=0 
