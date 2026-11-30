@@ -1,0 +1,47 @@
+﻿
+PLAY [Common setup] ************************************************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [web1]
+
+TASK [common : Install base packages] ******************************************
+ok: [web1]
+
+TASK [common : Keep the clock synchronised] ************************************
+ok: [web1]
+
+TASK [common : Install Docker with the official convenience script] ************
+ok: [web1]
+
+TASK [common : Start Docker and enable it at boot] *****************************
+ok: [web1]
+
+TASK [common : Allow the vagrant user to use Docker without sudo] **************
+ok: [web1]
+
+TASK [common : Create the folder for the firewall rules] ***********************
+ok: [web1]
+
+TASK [common : Install the systemd unit that loads the firewall rules after Docker] ***
+ok: [web1]
+
+PLAY [Backends (Juice Shop)] ***************************************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [web1]
+
+TASK [backend : Run OWASP Juice Shop] ******************************************
+ok: [web1]
+
+TASK [backend : Install the backend nftables rules] ****************************
+ok: [web1]
+
+TASK [backend : Load the firewall rules now and at every boot] *****************
+ok: [web1]
+
+PLAY [Proxy (load balancer + WAF)] *********************************************
+skipping: no hosts matched
+
+PLAY RECAP *********************************************************************
+web1                       : ok=12   changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+

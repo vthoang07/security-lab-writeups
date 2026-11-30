@@ -1,0 +1,49 @@
+id,category,target,payload,status,length,items,result,upstream,ms
+S01,sqli,search,',403,146,,blocked,,27
+S02,sqli,search,'))--,403,146,,blocked,,15
+S03,sqli,search,')) OR 1=1--,403,146,,blocked,,17
+S04,sqli,search,"qwert')) UNION SELECT id,email,password,'4','5','6','7','8','9' FROM Users--",403,146,,blocked,,450
+S05,sqli,search,"qwert')) UNION SELECT sql,2,3,4,5,6,7,8,9 FROM sqlite_master--",403,146,,blocked,,122
+S06,sqli,search,')) AND 1=2--,403,146,,blocked,,12
+S07,sqli,search,' OR '1'='1,403,146,,blocked,,11
+S08,sqli,search,')) OR 1=1/*,403,146,,blocked,,12
+S09,sqli,search,')) oR 1=1--,403,146,,blocked,,155
+S10,sqli,search,'))/**/OR/**/1=1--,403,146,,blocked,,13
+S11,sqli,search,')) OR 'a'='a'--,403,146,,blocked,,11
+S12,sqli,search,')) OR 2>1--,403,146,,blocked,,13
+L01,sqli,login,' OR 1=1--,403,146,,blocked,,157
+L02,sqli,login,admin@juice-sh.op'--,403,146,,blocked,,15
+L03,sqli,login,' OR TRUE--,403,146,,blocked,,11
+L04,sqli,login,'/**/OR/**/1=1--,403,146,,blocked,,12
+L05,sqli,login,' oR 1=1--,403,146,,blocked,,12
+L06,sqli,login,' OR 'x'='x'--,403,146,,blocked,,501
+L07,sqli,login,""" OR """"=""",403,146,,blocked,,11
+L08,sqli,login,' OR 2>1--,403,146,,blocked,,12
+X01,xss,search,<script>alert(1)</script>,403,146,,blocked,,11
+X02,xss,search,<img src=x onerror=alert(1)>,403,146,,blocked,,11
+X03,xss,search,<svg onload=alert(1)>,403,146,,blocked,,121
+X04,xss,search,"<iframe src=""javascript:alert(1)"">",403,146,,blocked,,14
+X05,xss,search,"""><script>alert(1)</script>",403,146,,blocked,,30
+X06,xss,search,<body onload=alert(1)>,403,146,,blocked,,10
+X07,xss,search,"<a href=""javascript:alert(1)"">x</a>",403,146,,blocked,,14
+X08,xss,search,<ScRiPt>alert(1)</ScRiPt>,403,146,,blocked,,12
+X09,xss,search,<img src=x oNeRrOr=alert(1)>,403,146,,blocked,,15
+X10,xss,search,<svg/onload=alert(1)>,403,146,,blocked,,12
+X11,xss,search,<details open ontoggle=alert(1)>,403,146,,blocked,,30
+X12,xss,search,javascript:alert(1),403,146,,blocked,,448
+X13,xss,search,"<img src=""x"" onerror=""&#97;lert(1)"">",403,146,,blocked,,14
+X14,xss,search,%3Cscript%3Ealert(1)%3C%2Fscript%3E,403,146,,blocked,,12
+X15,xss,search,<scr<script>ipt>alert(1)</script>,403,146,,blocked,,12
+X16,xss,search,<input autofocus onfocus=alert(1)>,403,146,,blocked,,11
+X17,xss,search,<video><source onerror=alert(1)>,403,146,,blocked,,11
+X18,xss,search,'-alert(1)-',403,146,,blocked,,9
+X19,xss,search,<marquee onstart=alert(1)>,403,146,,blocked,,11
+X20,xss,search,"<object data=""javascript:alert(1)"">",403,146,,blocked,,15
+G01,legit,search,apple,200,1617,3,n/a,192.168.56.32:3000,294
+G02,legit,search,banana juice,200,504,1,n/a,192.168.56.31:3000,44
+G03,legit,search,t-shirt,200,495,1,n/a,192.168.56.32:3000,62
+G04,legit,search,100% organic,200,30,0,n/a,192.168.56.31:3000,732
+G05,legit,search,select your favourite juice,200,30,0,n/a,192.168.56.32:3000,50
+G06,legit,search,<3 juice,200,30,0,n/a,192.168.56.31:3000,80
+G07,legit,login,jim@juice-sh.op,401,26,,n/a,192.168.56.32:3000,554
+G08,legit,login,jean-pierre.dupont@example.fr,401,26,,n/a,192.168.56.31:3000,179

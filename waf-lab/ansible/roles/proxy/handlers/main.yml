@@ -1,0 +1,12 @@
+# Containers read their configuration files only at start-up.
+- name: Restart lb
+  ansible.builtin.command: docker restart lb
+
+- name: Restart waf
+  ansible.builtin.command: docker restart waf
+
+# The unit is a oneshot: a restart runs "nft -f" again with the new file.
+- name: Restart waflab firewall
+  ansible.builtin.systemd:
+    name: waflab-firewall
+    state: restarted

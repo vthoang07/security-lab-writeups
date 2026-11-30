@@ -1,0 +1,25 @@
+# Backend VMs (web1, web2): Juice Shop + filtering of port 3000.
+
+- name: Run OWASP Juice Shop
+  community.docker.docker_container:
+    name: juice
+    image: bkimminich/juice-shop
+    ports:
+      - "3000:3000"
+    restart_policy: unless-stopped
+    state: started
+
+# Only the proxy (192.168.56.30) may reach port 3000 on eth1 (see web.nft).
+- name: Install the backend nftables rules
+  ansible.builtin.copy:
+    src: "{{ lab_root }}/firewall/web.nft"
+    dest: /etc/waflab/firewall.nft
+    mode: "0644"
+  notify: Restart waflab firewall
+
+- name: Load the firewall rules now and at every boot
+  ansible.builtin.systemd:
+    name: waflab-firewall
+    state: started
+    enabled: true
+    daemon_reload: true

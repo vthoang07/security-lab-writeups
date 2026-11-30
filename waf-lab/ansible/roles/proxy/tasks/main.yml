@@ -1,0 +1,77 @@
+# Proxy VM: nginx load balancer (port 8080) behind a ModSecurity/CRS WAF (port 80).
+
+- name: Create the configuration folders
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0755"
+  loop:
+    - /opt/lab/lb
+    - /opt/lab/waf
+
+- name: Install the load balancer configuration
+  ansible.builtin.copy:
+    src: "{{ lab_root }}/lb/default.conf"
+    dest: /opt/lab/lb/default.conf
+    mode: "0644"
+  notify: Restart lb
+
+# Narrow exclusion for the false positive found at paranoia level 3 (rule 920272).
+- name: Install the CRS exclusion rules
+  ansible.builtin.copy:
+    src: "{{ lab_root }}/waf/REQUEST-900-EXCLUSION-RULES-BEFORE-CRS.conf"
+    dest: /opt/lab/waf/REQUEST-900-EXCLUSION-RULES-BEFORE-CRS.conf
+    mode: "0644"
+  notify: Restart waf
+
+# The WAF reaches the load balancer by container name on this network.
+- name: Create the internal Docker network
+  community.docker.docker_network:
+    name: waflab
+
+- name: Run the nginx load balancer
+  community.docker.docker_container:
+    name: lb
+    image: nginx:stable
+    ports:
+      - "8080:80"
+    volumes:
+      - /opt/lab/lb/default.conf:/etc/nginx/conf.d/default.conf:ro
+    networks:
+      - name: waflab
+    restart_policy: unless-stopped
+    state: started
+
+- name: Run the ModSecurity + OWASP CRS WAF
+  community.docker.docker_container:
+    name: waf
+    image: owasp/modsecurity-crs:nginx
+    ports:
+      - "80:8080"
+    env:
+      BACKEND: "http://lb:80"
+      PARANOIA: "3"
+      BLOCKING_PARANOIA: "3"
+      DETECTION_PARANOIA: "3"
+      MODSEC_RULE_ENGINE: "On"
+    volumes:
+      - /opt/lab/waf/REQUEST-900-EXCLUSION-RULES-BEFORE-CRS.conf:/etc/modsecurity.d/owasp-crs/rules/REQUEST-900-EXCLUSION-RULES-BEFORE-CRS.conf:ro
+    networks:
+      - name: waflab
+    restart_policy: unless-stopped
+    state: started
+
+# Port 8080 (load balancer without WAF) is dropped on eth1 (see proxy.nft).
+- name: Install the proxy nftables rules
+  ansible.builtin.copy:
+    src: "{{ lab_root }}/firewall/proxy.nft"
+    dest: /etc/waflab/firewall.nft
+    mode: "0644"
+  notify: Restart waflab firewall
+
+- name: Load the firewall rules now and at every boot
+  ansible.builtin.systemd:
+    name: waflab-firewall
+    state: started
+    enabled: true
+    daemon_reload: true

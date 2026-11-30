@@ -4,7 +4,7 @@ Personal lab built in November 2026. Goal: deploy a web application firewall in 
 
 Everything runs on an isolated VirtualBox host-only network. The target application (OWASP Juice Shop) is vulnerable by design.
 
-> Status: steps 1 to 6 are complete. Step 7 (automated deployment with Ansible) is in progress and will be added to this writeup.
+> Status: steps 1 to 7 are complete. A CI pipeline (image scanning and DAST) is planned as a next step.
 
 ## Summary of results
 
@@ -20,6 +20,7 @@ Everything runs on an isolated VirtualBox host-only network. The target applicat
 - At paranoia level 1 the WAF already blocked every injection that was effective; the only request that passed (`S01`, a single quote) had no effect on the application anyway.
 - Paranoia level 3 produced one false positive on a legitimate search (`100% organic`). It was fixed with a narrow rule exclusion, without lowering the paranoia level.
 - Before network filtering, the backends could be reached directly on port 3000, which bypassed the WAF completely. After nftables filtering, only the WAF (port 80) is reachable from the host-only network.
+- The whole setup is deployed by an Ansible playbook. A second run changes nothing (idempotent), and a backend reset to a fresh Debian image was rebuilt by the playbook alone, with the same test results.
 
 These numbers come from a fixed set of 48 requests, mostly well-known payloads that the CRS is designed to catch. They show that the setup works and how paranoia levels behave, not that the WAF stops every attack.
 
@@ -52,6 +53,7 @@ These numbers come from a fixed set of 48 requests, mostly well-known payloads t
 | Load balancer | `nginx:stable` |
 | WAF | `owasp/modsecurity-crs:nginx` (ModSecurity v3.0.17, OWASP CRS 4.31.0) |
 | Test client | Python 3.11.9 + `requests` (`waf_test.py`) |
+| Automation | Ansible (Debian package) with `community.docker` 3.4.7, run from the proxy VM |
 
 Each VM has two interfaces: `eth0` (VirtualBox NAT, used by `vagrant ssh`) and `eth1` (host-only, used by the lab). Network filtering is applied only on `eth1`.
 
@@ -294,7 +296,83 @@ From the Windows host:
 
 ## Step 7: automated deployment with Ansible
 
-In progress.
+Steps 1 to 6 were done by hand. Step 7 describes the same lab as code in [`ansible/`](ansible/), so that it can be rebuilt and checked automatically.
+
+### Control node and inventory
+
+Ansible runs on the proxy VM, so nothing has to be installed on the Windows host. On the proxy:
+
+```bash
+sudo apt-get install -y ansible
+ssh-keygen -t ed25519 -N '' -f ~/.ssh/id_ed25519 -C ansible@proxy
+ssh-keyscan -H 192.168.56.31 192.168.56.32 >> ~/.ssh/known_hosts
+```
+
+The public key was then appended to `~/.ssh/authorized_keys` on web1 and web2. SSH on `eth1` is not affected by the nftables rules of step 6, which only filter TCP/3000 and TCP/8080.
+
+[`inventory.ini`](ansible/inventory.ini) puts the proxy in a `frontend` group managed locally (`ansible_connection=local`) and web1/web2 in a `backends` group reached over SSH. [`ansible.cfg`](ansible/ansible.cfg) sets `forks = 1`: the VMs crash under parallel load on this host (see "Problems encountered"), so the playbook handles one machine at a time.
+
+### Playbook and roles
+
+[`site.yml`](ansible/site.yml) runs three roles:
+
+| Role | Hosts | Tasks |
+|---|---|---|
+| [`common`](ansible/roles/common/tasks/main.yml) | all | base packages (incl. `python3-docker` for the Docker modules), `systemd-timesyncd`, Docker through get.docker.com (skipped when `/usr/bin/docker` exists), `vagrant` in the `docker` group, systemd unit of the firewall |
+| [`backend`](ansible/roles/backend/tasks/main.yml) | web1, web2 | `juice` container, `web.nft` rules, firewall service enabled |
+| [`proxy`](ansible/roles/proxy/tasks/main.yml) | proxy | `/opt/lab` files, `waflab` Docker network, `lb` and `waf` containers (PL3 + exclusion), `proxy.nft` rules |
+
+The configuration files are not duplicated in the roles: the playbook copies the same files the manual steps used, from [`firewall/`](firewall/), [`waf/`](waf/) and [`lb/`](lb/). Handlers restart a container or reload the firewall only when its file actually changed.
+
+The files are uploaded to the proxy and the playbook is run from there:
+
+```powershell
+vagrant upload ansible /home/vagrant/waf-lab/ansible proxy   # same for firewall, waf, lb
+vagrant ssh proxy -c "cd ~/waf-lab/ansible && ansible-playbook site.yml"
+```
+
+### Taking over the manual setup
+
+A dry run (`ansible-playbook site.yml --check --diff`) showed what the playbook would change on the hand-built lab:
+
+- install `python3-docker` on the three VMs;
+- `default.conf` of the load balancer: only the comments added in the repository version;
+- `lb` container: `network_mode` `bridge` → `waflab` (it had been created on the default bridge, then connected to `waflab`);
+- `juice` and `waf` containers: published port `HostIp` `""` → `0.0.0.0`, which means the same thing (all addresses) but is written differently, so the containers are recreated once.
+
+Results ([`evidence/step7-ansible-run1.txt`](evidence/step7-ansible-run1.txt), [`evidence/step7-ansible-run2.txt`](evidence/step7-ansible-run2.txt)):
+
+| Run | proxy | web1 | web2 |
+|---|---|---|---|
+| 1 | changed=5 | failed=1 | changed=2 |
+| 2 | changed=0 | failed=1 | changed=0 |
+
+web1 failed on its first task with `dpkg was interrupted, you must manually run 'sudo dpkg --configure -a'`. The VM had crashed earlier while a package operation was running. Ansible stopped on that host and went on with the others. After `sudo dpkg --configure -a`, two runs limited to web1 gave `changed=2` then `changed=0` ([`evidence/step7-ansible-web1-run1.txt`](evidence/step7-ansible-web1-run1.txt), [`run2`](evidence/step7-ansible-web1-run2.txt)).
+
+The second run reporting `changed=0` on every host shows the playbook is idempotent: it describes a state, and once the state is reached it does nothing.
+
+Regression after the run ([`results/step7-regression.csv`](results/step7-regression.csv)): 20/20 SQLi, 20/20 XSS, 0/8 legitimate blocked, direct access to web1:3000 still dropped.
+
+### Rebuilding a backend from scratch
+
+To check that the playbook alone is enough, web2 was reset to the `base` snapshot (fresh Debian, no Docker, no Juice Shop, no firewall rules):
+
+```powershell
+vagrant snapshot restore web2 base
+$now = (Get-Date).ToUniversalTime().ToString("yyyy-MM-dd HH:mm:ss")
+vagrant ssh web2 -c "sudo date -u -s '$now'"          # old snapshot: clock behind, apt would refuse
+# append the proxy public key to ~/.ssh/authorized_keys on web2
+vagrant ssh proxy -c "cd ~/waf-lab/ansible && ansible-playbook site.yml --limit web2"
+```
+
+| Run | Result |
+|---|---|
+| 1 ([`evidence/step7-rebuild-web2-run1.txt`](evidence/step7-rebuild-web2-run1.txt)) | changed=9, failed=0: packages, Docker, `docker` group, firewall folder and unit, `juice` container, nftables rules, firewall service, handler |
+| 2 ([`evidence/step7-rebuild-web2-run2.txt`](evidence/step7-rebuild-web2-run2.txt)) | changed=0 |
+
+After the rebuild, direct access to web2:3000 from the host returned no response (`000`) and the test campaign gave the same result as before ([`results/step7-rebuild.csv`](results/step7-rebuild.csv)): 20/20 SQLi, 20/20 XSS, 0/8 legitimate blocked, with the legitimate requests served by both `192.168.56.31` and `192.168.56.32`.
+
+Two manual actions remain before the playbook can run on a fresh machine: setting the clock (only needed with an old snapshot) and installing the proxy SSH key. In a real deployment the key would be injected at provisioning time (Vagrant provisioner, cloud-init).
 
 ## Limits
 
@@ -302,6 +380,7 @@ In progress.
 - XSS is only measured as "reached the application", not as executed in a browser.
 - The WAF blocks the attacks but does not fix the application: Juice Shop is still vulnerable behind it. The step 6 bypass test shows why network filtering is needed in addition to the WAF.
 - TLS was not configured; all traffic is plain HTTP on an isolated network.
+- Ansible runs on the proxy, which is also a managed host. A separate control node would be cleaner. Docker is installed with the convenience script, so its version is not pinned.
 
 ## Problems encountered
 
@@ -310,6 +389,9 @@ In progress.
 - **Empty `Vagrantfile`** (0 bytes) at first, which made Vagrant fall back to a `default` machine with no box. Rewritten and checked with `vagrant validate`.
 - **PowerShell quoting**: double quotes inside `vagrant ssh -c "..."` broke the command. Commands were rewritten to use only single quotes inside.
 - **Wrong exclusion variable** (`REQUEST_URI` instead of `REQUEST_URI_RAW`), see step 5.
+- **Guru meditation while idle**: VMs left running for a few hours also crashed. Since then the VMs are suspended (all together) or halted when not in use.
+- **SSH port collision on resume**: proxy had been suspended holding host port 2222, and web1, started fresh in the meantime, took that port. A suspended VM cannot change its forwarded port, so web1 was halted, the others resumed, then web1 started again (Vagrant then picks a free port).
+- **`dpkg was interrupted`** on web1 after a crash, see step 7.
 
 ## Repository layout
 
@@ -319,5 +401,7 @@ waf_test.py                 test client, writes results/<run>.csv
 results/                    one CSV per run
 waf/                        CRS exclusion file
 firewall/                   nftables rules and systemd unit
+lb/                         nginx load balancer configuration
+ansible/                    inventory, playbook and roles (step 7)
 evidence/                   screenshots, logs, counters
 ```

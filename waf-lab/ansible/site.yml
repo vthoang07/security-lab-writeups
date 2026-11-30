@@ -1,0 +1,27 @@
+# Full deployment of the WAF lab.
+#   1. common  : base packages, time sync, Docker, firewall systemd unit (all VMs)
+#   2. backend : Juice Shop container + backend nftables rules (web1, web2)
+#   3. proxy   : nginx load balancer + ModSecurity/CRS WAF + proxy nftables rules
+#
+# Usage (on the proxy, in /home/vagrant/waf-lab/ansible):
+#   ansible-playbook site.yml --check --diff   # dry run, shows what would change
+#   ansible-playbook site.yml                  # apply
+#   ansible-playbook site.yml --limit web2     # one machine only
+
+- name: Common setup
+  hosts: all
+  become: true
+  roles:
+    - common
+
+- name: Backends (Juice Shop)
+  hosts: backends
+  become: true
+  roles:
+    - backend
+
+- name: Proxy (load balancer + WAF)
+  hosts: frontend
+  become: true
+  roles:
+    - proxy

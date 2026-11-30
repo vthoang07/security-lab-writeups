@@ -1,0 +1,53 @@
+# Base setup shared by every VM.
+
+- name: Install base packages
+  ansible.builtin.apt:
+    name:
+      - curl
+      - ca-certificates
+      - nftables
+      - systemd-timesyncd
+      - python3-docker     # Python library used by the community.docker modules
+    update_cache: true
+    cache_valid_time: 3600
+
+# The clock drifts after a snapshot restore or a resume, and apt then rejects
+# repository metadata ("Release file is not valid yet").
+- name: Keep the clock synchronised
+  ansible.builtin.service:
+    name: systemd-timesyncd
+    state: started
+    enabled: true
+
+# Same method as the manual install. "creates" makes the task idempotent:
+# it is skipped when Docker is already installed.
+- name: Install Docker with the official convenience script
+  ansible.builtin.shell: curl -fsSL https://get.docker.com | sh
+  args:
+    creates: /usr/bin/docker
+
+- name: Start Docker and enable it at boot
+  ansible.builtin.service:
+    name: docker
+    state: started
+    enabled: true
+
+- name: Allow the vagrant user to use Docker without sudo
+  ansible.builtin.user:
+    name: vagrant
+    groups: docker
+    append: true
+
+- name: Create the folder for the firewall rules
+  ansible.builtin.file:
+    path: /etc/waflab
+    state: directory
+    mode: "0755"
+
+# The rules file itself is installed by the backend or proxy role.
+- name: Install the systemd unit that loads the firewall rules after Docker
+  ansible.builtin.copy:
+    src: "{{ lab_root }}/firewall/waflab-firewall.service"
+    dest: /etc/systemd/system/waflab-firewall.service
+    mode: "0644"
+  notify: Reload systemd

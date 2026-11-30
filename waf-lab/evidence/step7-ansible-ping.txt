@@ -1,0 +1,13 @@
+﻿[WARNING]: Found both group and host with same name: proxy
+proxy | SUCCESS => {
+    "changed": false,
+    "ping": "pong"
+}
+web2 | SUCCESS => {
+    "changed": false,
+    "ping": "pong"
+}
+web1 | SUCCESS => {
+    "changed": false,
+    "ping": "pong"
+}

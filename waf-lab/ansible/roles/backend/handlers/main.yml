@@ -1,0 +1,5 @@
+# The unit is a oneshot: a restart runs "nft -f" again with the new file.
+- name: Restart waflab firewall
+  ansible.builtin.systemd:
+    name: waflab-firewall
+    state: restarted
