@@ -1,0 +1,96 @@
+# CI pipeline for the WAF lab (waf-lab/).
+# Runs on GitLab.com shared runners, not on the lab VMs:
+#   - scan: Trivy scans the three container images used by the lab
+#   - dast: OWASP ZAP baseline scan of Juice Shop, directly and through the WAF
+# The lab is recreated inside the job with "services" (containers started next to the job).
+
+stages:
+  - scan
+  - dast
+
+variables:
+  # Lets service containers reach each other by alias (waf -> juice).
+  FF_NETWORK_PER_BUILD: "true"
+
+# ---------------------------------------------------------------------------
+# Image scanning
+# ---------------------------------------------------------------------------
+trivy:
+  stage: scan
+  image:
+    name: aquasec/trivy:0.57.1
+    entrypoint: [""]
+  script:
+    - mkdir -p reports
+    # One table per image for reading, one JSON per image for counting.
+    # --exit-code 0: report vulnerabilities without failing the pipeline.
+    - |
+      for img in bkimminich/juice-shop nginx:stable owasp/modsecurity-crs:nginx; do
+        name=$(echo "$img" | tr '/:' '__')
+        trivy image --exit-code 0 --severity HIGH,CRITICAL --format table "$img" | tee "reports/trivy-$name.txt"
+        trivy image --exit-code 0 --severity HIGH,CRITICAL --format json --output "reports/trivy-$name.json" "$img"
+      done
+  artifacts:
+    paths:
+      - reports/
+    expire_in: 30 days
+
+# ---------------------------------------------------------------------------
+# DAST with OWASP ZAP (baseline = spider + passive checks, no attack payloads)
+# ---------------------------------------------------------------------------
+.zap:
+  stage: dast
+  image: ghcr.io/zaproxy/zaproxy:stable
+  before_script:
+    - mkdir -p /zap/wrk reports
+    # Juice Shop needs some time to start: wait until the target answers.
+    - |
+      python3 - <<'PY'
+      import os, time, urllib.request
+      url = os.environ["TARGET"]
+      for _ in range(60):
+          try:
+              urllib.request.urlopen(url, timeout=5)
+              print("target up:", url)
+              break
+          except Exception:
+              time.sleep(5)
+      else:
+          raise SystemExit("target not reachable: " + url)
+      PY
+  script:
+    # -I: do not fail the job on warnings, the report is what we want.
+    - zap-baseline.py -t "$TARGET" -r "zap-$NAME.html" -J "zap-$NAME.json" -I
+    - cp /zap/wrk/zap-$NAME.* reports/
+  artifacts:
+    when: always
+    paths:
+      - reports/
+    expire_in: 30 days
+
+zap-direct:
+  extends: .zap
+  services:
+    - name: bkimminich/juice-shop
+      alias: juice
+  variables:
+    TARGET: "http://juice:3000"
+    NAME: "direct"
+
+zap-through-waf:
+  extends: .zap
+  services:
+    - name: bkimminich/juice-shop
+      alias: juice
+    - name: owasp/modsecurity-crs:nginx
+      alias: waf
+  variables:
+    TARGET: "http://waf:8080"
+    NAME: "waf"
+    # Same WAF settings as the lab (PL3). The exclusion file of step 5 is not
+    # mounted here: services cannot mount files from the repository.
+    BACKEND: "http://juice:3000"
+    PARANOIA: "3"
+    BLOCKING_PARANOIA: "3"
+    DETECTION_PARANOIA: "3"
+    MODSEC_RULE_ENGINE: "On"
