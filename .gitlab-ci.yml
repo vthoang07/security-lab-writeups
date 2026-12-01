@@ -1,12 +1,15 @@
 # CI pipeline for the WAF lab (waf-lab/).
 # Runs on GitLab.com shared runners, not on the lab VMs:
 #   - scan: Trivy scans the three container images used by the lab
-#   - dast: OWASP ZAP baseline scan of Juice Shop, directly and through the WAF
+#   - zap : OWASP ZAP baseline scan of Juice Shop, directly and through the WAF
+#           (stage not named "dast": GitLab reserves that name for its own DAST
+#           feature, and a free project gets "Insufficient permissions for
+#           dast_configuration keyword")
 # The lab is recreated inside the job with "services" (containers started next to the job).
 
 stages:
   - scan
-  - dast
+  - zap
 
 variables:
   # Lets service containers reach each other by alias (waf -> juice).
@@ -39,7 +42,7 @@ trivy:
 # DAST with OWASP ZAP (baseline = spider + passive checks, no attack payloads)
 # ---------------------------------------------------------------------------
 .zap:
-  stage: dast
+  stage: zap
   image: ghcr.io/zaproxy/zaproxy:stable
   before_script:
     - mkdir -p /zap/wrk reports
