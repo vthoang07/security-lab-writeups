@@ -44,6 +44,9 @@ trivy:
 .zap:
   stage: zap
   image: ghcr.io/zaproxy/zaproxy:stable
+  # Do not download the trivy artifacts: they would create reports/ owned by root,
+  # and the ZAP image runs as the unprivileged "zap" user, which then cannot write there.
+  dependencies: []
   before_script:
     - mkdir -p /zap/wrk reports
     # Juice Shop needs some time to start: wait until the target answers.
