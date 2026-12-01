@@ -7,7 +7,7 @@ Hands-on cybersecurity lab writeups: vulnerability reproduction, exploitation, a
 | Writeup                                                               | Category                      | Status   |
 | --------------------------------------------------------------------- | ----------------------------- | -------- |
 | [CWE-319: Telnet Credential Sniffing via MITM](./cwe319-telnet-mitm/) | Network / Credential Exposure | Complete |
-| [WAF: ModSecurity + OWASP CRS in front of a load-balanced Juice Shop](./waf-lab/) | Web / WAF & Network Filtering | Complete (CI pipeline planned) |
+| [WAF: ModSecurity + OWASP CRS in front of a load-balanced Juice Shop](./waf-lab/) | Web / WAF & Network Filtering | Complete |
 
 ## About
 

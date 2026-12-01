@@ -4,7 +4,7 @@ Personal lab built in November 2026. Goal: deploy a web application firewall in 
 
 Everything runs on an isolated VirtualBox host-only network. The target application (OWASP Juice Shop) is vulnerable by design.
 
-> Status: steps 1 to 7 are complete. A CI pipeline (image scanning and DAST) is planned as a next step.
+> Status: complete (steps 1 to 8).
 
 ## Summary of results
 
@@ -21,6 +21,7 @@ Everything runs on an isolated VirtualBox host-only network. The target applicat
 - Paranoia level 3 produced one false positive on a legitimate search (`100% organic`). It was fixed with a narrow rule exclusion, without lowering the paranoia level.
 - Before network filtering, the backends could be reached directly on port 3000, which bypassed the WAF completely. After nftables filtering, only the WAF (port 80) is reachable from the host-only network.
 - The whole setup is deployed by an Ansible playbook. A second run changes nothing (idempotent), and a backend reset to a fresh Debian image was rebuilt by the playbook alone, with the same test results.
+- A GitLab CI pipeline scans the three container images with Trivy and runs an OWASP ZAP baseline scan of Juice Shop, directly and through the WAF.
 
 These numbers come from a fixed set of 48 requests, mostly well-known payloads that the CRS is designed to catch. They show that the setup works and how paranoia levels behave, not that the WAF stops every attack.
 
@@ -54,6 +55,7 @@ These numbers come from a fixed set of 48 requests, mostly well-known payloads t
 | WAF | `owasp/modsecurity-crs:nginx` (ModSecurity v3.0.17, OWASP CRS 4.31.0) |
 | Test client | Python 3.11.9 + `requests` (`waf_test.py`) |
 | Automation | Ansible (Debian package) with `community.docker` 3.4.7, run from the proxy VM |
+| CI | GitLab.com shared runners, Trivy 0.57.1, `ghcr.io/zaproxy/zaproxy:stable` |
 
 Each VM has two interfaces: `eth0` (VirtualBox NAT, used by `vagrant ssh`) and `eth1` (host-only, used by the lab). Network filtering is applied only on `eth1`.
 
@@ -152,7 +154,7 @@ Result: 18/20 SQLi effective, 20/20 XSS reached the application, no request bloc
 - Login SQLi (`' OR 1=1--`, `admin@juice-sh.op'--`, ...) returned a valid token, which is an authentication bypass.
 - Two payloads had no effect: `S01` (a lone `'` returned `{"status":"success","data":[]}`) and `L07` (double-quote injection, 401). They are kept in the set as negative controls.
 
-![Baseline](evidence/step3-baseline.png)
+![Baseline](evidence/step3_baseline/step3-baseline.png)
 
 ## Step 4: WAF at paranoia level 1
 
@@ -174,7 +176,7 @@ Result: 19/20 SQLi blocked, 20/20 XSS blocked, 0/8 legitimate requests blocked. 
 
 The CRS uses anomaly scoring: each matching rule adds points (critical 5, error 4, warning 3, notice 2), and rule 949110 blocks the request when the inbound score reaches the threshold (5 by default).
 
-![PL1](evidence/step4-waf-pl1.png)
+![PL1](evidence/step4_waf-pl1/step4-waf-pl1.png)
 
 ## Step 5: paranoia levels 2 and 3, false positive tuning
 
@@ -182,22 +184,22 @@ Each CRS rule is tagged with a paranoia level (`paranoia-level/1` to `/4`). Rais
 
 **PL2:** 20/20 SQLi, 20/20 XSS, 0/8 legitimate blocked. The only change from PL1 is that `S01` is now blocked.
 
-![PL2](evidence/step5-waf-pl2.png)
+![PL2](evidence/step5_paranoia-levels/step5-waf-pl2.png)
 
 **PL3:** 20/20 SQLi, 20/20 XSS, but **1/8 legitimate request blocked**: `G04`, a search for `100% organic`.
 
-![PL3](evidence/step5-waf-pl3.png)
+![PL3](evidence/step5_paranoia-levels/step5-waf-pl3.png)
 
 ### Analysing the false positive
 
-The audit log ([`evidence/step5-pl3-false-positive-log.txt`](evidence/step5-pl3-false-positive-log.txt)) shows a total inbound score of 13 for `GET /rest/products/search?q=100%25%20organic`:
+The audit log ([`evidence/step5_paranoia-levels/step5-pl3-false-positive-log.txt`](evidence/step5_paranoia-levels/step5-pl3-false-positive-log.txt)) shows a total inbound score of 13 for `GET /rest/products/search?q=100%25%20organic`:
 
 | Rule | PL | Severity | Why it matched |
 |---|---|---|---|
 | 920350 "Host header is a numeric IP address" | 1 | warning (3) | the lab is reached by IP (`Host: 192.168.56.30`) |
 | 920272 "Invalid character in request" | 3 | critical (5) | `%` (0x25) after URL decoding |
 
-The rule definitions are in [`evidence/crs-rules-920272-920350.txt`](evidence/crs-rules-920272-920350.txt). Rule 920272 is:
+The rule definitions are in [`evidence/step5_paranoia-levels/crs-rules-920272-920350.txt`](evidence/step5_paranoia-levels/crs-rules-920272-920350.txt). Rule 920272 is:
 
 ```
 SecRule REQUEST_URI_RAW|REQUEST_HEADERS|ARGS|ARGS_NAMES|REQUEST_BODY "@validateByteRange 32-36,38-126" \
@@ -236,7 +238,7 @@ The first version of the exclusion targeted `REQUEST_URI` instead of `REQUEST_UR
 
 **PL3 + exclusion:** 20/20 SQLi, 20/20 XSS, 0/8 legitimate blocked. `X14` (`%3Cscript%3E...`, URL-encoded XSS on the same parameter) is still blocked, because every other rule still inspects `q`.
 
-![PL3 tuned](evidence/step5-waf-pl3-tuned.png)
+![PL3 tuned](evidence/step5_paranoia-levels/step5-waf-pl3-tuned.png)
 
 Paranoia level 4 was not tested: PL3 already blocked the whole test set, and PL4 is mainly meant for very high-risk applications, with a much higher tuning cost.
 
@@ -247,7 +249,7 @@ The WAF only protects traffic that goes through it. Two bypasses existed:
 - Juice Shop is published on port 3000 of web1 and web2, reachable by anyone on the network.
 - The load balancer is published on port 8080 of the proxy (used for the baseline), with no WAF.
 
-Before filtering, the same SQLi that the WAF blocks on port 80 returned the full product list when sent directly to `http://192.168.56.31:3000` ([`evidence/step6-before-bypass.txt`](evidence/step6-before-bypass.txt)).
+Before filtering, the same SQLi that the WAF blocks on port 80 returned the full product list when sent directly to `http://192.168.56.31:3000` ([`evidence/step6_waf-bypass/step6-before-bypass.txt`](evidence/step6_waf-bypass/step6-before-bypass.txt)).
 
 ### Why nftables and not iptables `DOCKER-USER`
 
@@ -289,10 +291,10 @@ From the Windows host:
 | `http://192.168.56.30:8080` (load balancer without WAF) | no response (`000`) |
 | `http://192.168.56.30` (WAF) | 200 |
 
-- The direct SQLi to web1 now gets no response ([`evidence/step6-after-bypass.txt`](evidence/step6-after-bypass.txt)).
-- nftables counters on web1: 9 packets accepted from the proxy, 6 dropped. Kernel log lines show only `SYN` packets from `192.168.56.1` dropped, so no connection was ever established ([`evidence/step6-web1-nft-counters.txt`](evidence/step6-web1-nft-counters.txt), [`evidence/step6-proxy-nft-counters.txt`](evidence/step6-proxy-nft-counters.txt)).
+- The direct SQLi to web1 now gets no response ([`evidence/step6_waf-bypass/step6-after-bypass.txt`](evidence/step6_waf-bypass/step6-after-bypass.txt)).
+- nftables counters on web1: 9 packets accepted from the proxy, 6 dropped. Kernel log lines show only `SYN` packets from `192.168.56.1` dropped, so no connection was ever established ([`evidence/step6_waf-bypass/step6-web1-nft-counters.txt`](evidence/step6_waf-bypass/step6-web1-nft-counters.txt), [`evidence/step6_waf-bypass/step6-proxy-nft-counters.txt`](evidence/step6_waf-bypass/step6-proxy-nft-counters.txt)).
 - Regression run through the WAF (`results/step6-regression.csv`): 20/20 SQLi, 20/20 XSS, 0/8 legitimate blocked, unchanged from step 5.
-- After rebooting web1: the service was `active`, the proxy could still reach web1 on port 3000 (200), the Windows host could not (`000`), and the counters had restarted from zero (7 accepted, 3 dropped), which shows the rules were loaded again at boot ([`evidence/step6-after-reboot.txt`](evidence/step6-after-reboot.txt)).
+- After rebooting web1: the service was `active`, the proxy could still reach web1 on port 3000 (200), the Windows host could not (`000`), and the counters had restarted from zero (7 accepted, 3 dropped), which shows the rules were loaded again at boot ([`evidence/step6_waf-bypass/step6-after-reboot.txt`](evidence/step6_waf-bypass/step6-after-reboot.txt)).
 
 ## Step 7: automated deployment with Ansible
 
@@ -340,14 +342,14 @@ A dry run (`ansible-playbook site.yml --check --diff`) showed what the playbook 
 - `lb` container: `network_mode` `bridge` → `waflab` (it had been created on the default bridge, then connected to `waflab`);
 - `juice` and `waf` containers: published port `HostIp` `""` → `0.0.0.0`, which means the same thing (all addresses) but is written differently, so the containers are recreated once.
 
-Results ([`evidence/step7-ansible-run1.txt`](evidence/step7-ansible-run1.txt), [`evidence/step7-ansible-run2.txt`](evidence/step7-ansible-run2.txt)):
+Results ([`evidence/step7_ansible/step7-ansible-run1.txt`](evidence/step7_ansible/step7-ansible-run1.txt), [`evidence/step7_ansible/step7-ansible-run2.txt`](evidence/step7_ansible/step7-ansible-run2.txt)):
 
 | Run | proxy | web1 | web2 |
 |---|---|---|---|
 | 1 | changed=5 | failed=1 | changed=2 |
 | 2 | changed=0 | failed=1 | changed=0 |
 
-web1 failed on its first task with `dpkg was interrupted, you must manually run 'sudo dpkg --configure -a'`. The VM had crashed earlier while a package operation was running. Ansible stopped on that host and went on with the others. After `sudo dpkg --configure -a`, two runs limited to web1 gave `changed=2` then `changed=0` ([`evidence/step7-ansible-web1-run1.txt`](evidence/step7-ansible-web1-run1.txt), [`run2`](evidence/step7-ansible-web1-run2.txt)).
+web1 failed on its first task with `dpkg was interrupted, you must manually run 'sudo dpkg --configure -a'`. The VM had crashed earlier while a package operation was running. Ansible stopped on that host and went on with the others. After `sudo dpkg --configure -a`, two runs limited to web1 gave `changed=2` then `changed=0` ([`evidence/step7_ansible/step7-ansible-web1-run1.txt`](evidence/step7_ansible/step7-ansible-web1-run1.txt), [`run2`](evidence/step7_ansible/step7-ansible-web1-run2.txt)).
 
 The second run reporting `changed=0` on every host shows the playbook is idempotent: it describes a state, and once the state is reached it does nothing.
 
@@ -367,12 +369,63 @@ vagrant ssh proxy -c "cd ~/waf-lab/ansible && ansible-playbook site.yml --limit 
 
 | Run | Result |
 |---|---|
-| 1 ([`evidence/step7-rebuild-web2-run1.txt`](evidence/step7-rebuild-web2-run1.txt)) | changed=9, failed=0: packages, Docker, `docker` group, firewall folder and unit, `juice` container, nftables rules, firewall service, handler |
-| 2 ([`evidence/step7-rebuild-web2-run2.txt`](evidence/step7-rebuild-web2-run2.txt)) | changed=0 |
+| 1 ([`evidence/step7_ansible/step7-rebuild-web2-run1.txt`](evidence/step7_ansible/step7-rebuild-web2-run1.txt)) | changed=9, failed=0: packages, Docker, `docker` group, firewall folder and unit, `juice` container, nftables rules, firewall service, handler |
+| 2 ([`evidence/step7_ansible/step7-rebuild-web2-run2.txt`](evidence/step7_ansible/step7-rebuild-web2-run2.txt)) | changed=0 |
 
 After the rebuild, direct access to web2:3000 from the host returned no response (`000`) and the test campaign gave the same result as before ([`results/step7-rebuild.csv`](results/step7-rebuild.csv)): 20/20 SQLi, 20/20 XSS, 0/8 legitimate blocked, with the legitimate requests served by both `192.168.56.31` and `192.168.56.32`.
 
 Two manual actions remain before the playbook can run on a fresh machine: setting the clock (only needed with an old snapshot) and installing the proxy SSH key. In a real deployment the key would be injected at provisioning time (Vagrant provisioner, cloud-init).
+
+## Step 8: CI pipeline with Trivy and OWASP ZAP
+
+The pipeline is defined in [`.gitlab-ci.yml`](../.gitlab-ci.yml) at the root of the repository (GitLab only reads it there). The repository is mirrored to GitLab.com with a second remote (`git remote add gitlab ...`), and every push to GitLab starts the pipeline.
+
+It runs on GitLab.com shared runners, not on the lab VMs: the runners cannot reach the host-only network, and the VMs are already unstable under load. Each job recreates the part of the lab it needs with `services` (containers started next to the job). `FF_NETWORK_PER_BUILD` puts them on one network so they can call each other by alias (`waf` → `juice`).
+
+| Stage | Job | What it does |
+|---|---|---|
+| `scan` | `trivy` | Scans `bkimminich/juice-shop`, `nginx:stable` and `owasp/modsecurity-crs:nginx` for HIGH and CRITICAL CVEs (table + JSON report per image) |
+| `zap` | `zap-direct` | ZAP baseline scan of Juice Shop (`juice:3000`) |
+| `zap` | `zap-through-waf` | Same scan through the WAF at PL3 (`waf:8080`, `BACKEND=http://juice:3000`) |
+
+The jobs report and do not fail on findings (`--exit-code 0` for Trivy, `-I` for ZAP): this is a reporting pipeline, not a gate. The WAF service runs without the exclusion file of step 5, because `services` cannot mount files from the repository; this does not affect a ZAP baseline scan.
+
+![Pipeline](evidence/step8_ci-pipeline/step8-pipeline.png)
+
+### Trivy results
+
+Scan of 1 December 2026 ([`evidence/step8_ci-pipeline/trivy/`](evidence/step8_ci-pipeline/trivy/)), HIGH and CRITICAL only:
+
+| Image | CRITICAL | HIGH | Where | Fix available |
+|---|---|---|---|---|
+| `bkimminich/juice-shop` | 10 | 38 | 46 in Node.js libraries, 2 in Debian packages | 45 of 48 |
+| `nginx:stable` | 1 | 71 | Debian 13 packages | 1 of 72 |
+| `owasp/modsecurity-crs:nginx` | 1 | 75 | Debian 13 packages | 0 of 76 |
+
+- Juice Shop is vulnerable on purpose and it shows: the critical findings are in its JavaScript dependencies (`jsonwebtoken` 0.1.0/0.4.0, `lodash` 2.4.2, `crypto-js` 3.3.0, `handlebars`, `tar`, `marsdb`...), and almost all have a fixed version.
+- The two nginx-based images share the same critical CVE in `libxml2` (CVE-2026-6653) with no fixed version yet. Most of their findings come from the Debian base image and have no fix available, so rebuilding the image would not remove them today.
+- The WAF image itself carries 76 HIGH/CRITICAL findings: the component added for security is also attack surface and needs the same patch management as the application.
+- These numbers depend on the vulnerability database of the day and change from one run to the next.
+
+### ZAP results
+
+Baseline scan = spider + passive checks (headers, cookies, information leaks). It sends no attack payloads. Reports: [`evidence/step8_ci-pipeline/zap-direct/`](evidence/step8_ci-pipeline/zap-direct/), [`evidence/step8_ci-pipeline/zap-through-waf/`](evidence/step8_ci-pipeline/zap-through-waf/).
+
+| | Direct (`juice:3000`) | Through WAF PL3 (`waf:8080`) |
+|---|---|---|
+| URLs found by the spider | 116 | 94 |
+| FAIL | 0 | 0 |
+| WARN | 6 | 7 |
+| PASS | 62 | 61 |
+
+- The spider found fewer URLs through the WAF: the WAF answered `403` to the `.bak` files in `/ftp` and to unusual paths such as `/juice-shop/node_modules/...`, so the spider could not go further from there.
+- One warning appears only through the WAF: "Permissions Policy Header Not Set", on the `403` pages generated by the WAF itself.
+- The other warnings are the same on both sides (no Content-Security-Policy, no Cross-Origin-Embedder-Policy, permissive cross-domain configuration, cacheable content): they come from the application's own responses, and a WAF that blocks requests does not add security headers. As expected, a passive scan shows little difference; the effect of the WAF on attacks is measured by `waf_test.py` (steps 4 to 6).
+
+### Problems encountered while building the pipeline
+
+- **`Insufficient permissions for dast_configuration keyword`**: the second stage was first called `dast`. GitLab seems to treat that stage name as its own DAST feature (paid tier) and refused to create the pipeline. Renamed to `zap`.
+- **`cp: cannot create regular file 'reports/...': Permission denied`** in the ZAP jobs: by default, jobs download the artifacts of earlier stages, so `reports/` was created by the Trivy artifacts as `root`, and the ZAP image runs as the `zap` user. Fixed with `dependencies: []` in the ZAP jobs.
 
 ## Limits
 
@@ -380,6 +433,7 @@ Two manual actions remain before the playbook can run on a fresh machine: settin
 - XSS is only measured as "reached the application", not as executed in a browser.
 - The WAF blocks the attacks but does not fix the application: Juice Shop is still vulnerable behind it. The step 6 bypass test shows why network filtering is needed in addition to the WAF.
 - TLS was not configured; all traffic is plain HTTP on an isolated network.
+- The CI pipeline reports findings but does not block anything, and the ZAP scan is passive. An active ZAP scan and failure thresholds would be the next step.
 - Ansible runs on the proxy, which is also a managed host. A separate control node would be cleaner. Docker is installed with the convenience script, so its version is not pinned.
 
 ## Problems encountered
@@ -403,5 +457,6 @@ waf/                        CRS exclusion file
 firewall/                   nftables rules and systemd unit
 lb/                         nginx load balancer configuration
 ansible/                    inventory, playbook and roles (step 7)
-evidence/                   screenshots, logs, counters
+../.gitlab-ci.yml           CI pipeline at the repository root (step 8)
+evidence/                   screenshots, logs, counters, one folder per step (step<x>_<name>)
 ```

@@ -1,0 +1,257 @@
+
+For OSS Maintainers: VEX Notice
+--------------------------------
+If you're an OSS maintainer and Trivy has detected vulnerabilities in your project that you believe are not actually exploitable, consider issuing a VEX (Vulnerability Exploitability eXchange) statement.
+VEX allows you to communicate the actual status of vulnerabilities in your project, improving security transparency and reducing false positives for your users.
+Learn more and start using VEX: https://aquasecurity.github.io/trivy/v0.57/docs/supply-chain/vex/repo#publishing-vex-documents
+
+To disable this notice, set the TRIVY_DISABLE_VEX_NOTICE environment variable.
+
+
+bkimminich/juice-shop (debian 13.8)
+===================================
+Total: 2 (HIGH: 2, CRITICAL: 0)
+
+┌────────────┬─────────────────┬──────────┬──────────────┬───────────────────┬───────────────┬──────────────────────────────────────────────────────────────┐
+│  Library   │  Vulnerability  │ Severity │    Status    │ Installed Version │ Fixed Version │                            Title                             │
+├────────────┼─────────────────┼──────────┼──────────────┼───────────────────┼───────────────┼──────────────────────────────────────────────────────────────┤
+│ libssl3t64 │ CVE-2026-107494 │ HIGH     │ fix_deferred │ 3.5.9-1~deb13u1   │               │ openssl: OpenSSL: Denial of Service via unbounded QUIC frame │
+│            │                 │          │              │                   │               │ queueing                                                     │
+│            │                 │          │              │                   │               │ https://avd.aquasec.com/nvd/cve-2026-107494                  │
+│            ├─────────────────┤          │              │                   ├───────────────┼──────────────────────────────────────────────────────────────┤
+│            │ CVE-2026-124709 │          │              │                   │               │ openssl: openssl: Denial of Service via memory leak in QUIC  │
+│            │                 │          │              │                   │               │ stream handling...                                           │
+│            │                 │          │              │                   │               │ https://avd.aquasec.com/nvd/cve-2026-124709                  │
+└────────────┴─────────────────┴──────────┴──────────────┴───────────────────┴───────────────┴──────────────────────────────────────────────────────────────┘
+
+Node.js (node-pkg)
+==================
+Total: 46 (HIGH: 36, CRITICAL: 10)
+
+┌────────────────────────────────┬─────────────────────┬──────────┬──────────┬───────────────────┬──────────────────────────────┬──────────────────────────────────────────────────────────────┐
+│            Library             │    Vulnerability    │ Severity │  Status  │ Installed Version │        Fixed Version         │                            Title                             │
+├────────────────────────────────┼─────────────────────┼──────────┼──────────┼───────────────────┼──────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│ @fastify/busboy (package.json) │ CVE-2026-19481      │ HIGH     │ fixed    │ 2.1.1             │ 3.2.1                        │ fastify/busboy: fastify/busboy: Denial of Service from       │
+│                                │                     │          │          │                   │                              │ crafted form-data headers                                    │
+│                                │                     │          │          │                   │                              │ https://avd.aquasec.com/nvd/cve-2026-19481                   │
+├────────────────────────────────┼─────────────────────┤          │          ├───────────────────┼──────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│ base64url (package.json)       │ NSWG-ECO-428        │          │          │ 0.0.6             │ >=3.0.0                      │ Out-of-bounds Read                                           │
+│                                │                     │          │          │                   │                              │ https://hackerone.com/reports/321687                         │
+├────────────────────────────────┼─────────────────────┤          │          ├───────────────────┼──────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│ basic-ftp (package.json)       │ CVE-2026-102990     │          │          │ 5.3.1             │ 6.2.1                        │ basic-ftp: basic-ftp: Denial of Service via crafted Unix     │
+│                                │                     │          │          │                   │                              │ directory listings                                           │
+│                                │                     │          │          │                   │                              │ https://avd.aquasec.com/nvd/cve-2026-102990                  │
+├────────────────────────────────┼─────────────────────┤          │          ├───────────────────┼──────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│ body-parser (package.json)     │ CVE-2026-111181     │          │          │ 1.20.6            │ 2.4.0, 1.20.9                │ body-parser: body-parser: Denial of Service via unhandled    │
+│                                │                     │          │          │                   │                              │ decompression stream error                                   │
+│                                │                     │          │          │                   │                              │ https://avd.aquasec.com/nvd/cve-2026-111181                  │
+├────────────────────────────────┼─────────────────────┤          │          ├───────────────────┼──────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│ brace-expansion (package.json) │ CVE-2026-102276     │          │          │ 1.1.18            │ 5.0.10, 3.0.7, 2.1.5, 1.1.19 │ brace-expansion: brace-expansion: Denial of Service via      │
+│                                │                     │          │          │                   │                              │ stack exhaustion from crafted brace patterns...              │
+│                                │                     │          │          │                   │                              │ https://avd.aquasec.com/nvd/cve-2026-102276                  │
+│                                ├─────────────────────┤          │          │                   ├──────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                                │ CVE-2026-102278     │          │          │                   │ 5.0.11, 3.0.8, 2.1.6, 1.1.20 │ brace-expansion: brace-expansion: Denial of Service via      │
+│                                │                     │          │          │                   │                              │ uncontrolled recursion in nested brace patterns...           │
+│                                │                     │          │          │                   │                              │ https://avd.aquasec.com/nvd/cve-2026-102278                  │
+├────────────────────────────────┼─────────────────────┤          │          ├───────────────────┼──────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│ compression (package.json)     │ CVE-2026-87776      │          │          │ 1.8.1             │ 1.8.2                        │ compression: compression: Denial of Service via memory leak  │
+│                                │                     │          │          │                   │                              │ on premature response close...                               │
+│                                │                     │          │          │                   │                              │ https://avd.aquasec.com/nvd/cve-2026-87776                   │
+├────────────────────────────────┼─────────────────────┼──────────┤          ├───────────────────┼──────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│ crypto-js (package.json)       │ CVE-2023-46233      │ CRITICAL │          │ 3.3.0             │ 4.2.0                        │ crypto-js: PBKDF2 1,000 times weaker than specified in 1993  │
+│                                │                     │          │          │                   │                              │ and 1.3M times...                                            │
+│                                │                     │          │          │                   │                              │ https://avd.aquasec.com/nvd/cve-2023-46233                   │
+│                                ├─────────────────────┤          │          │                   ├──────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                                │ CVE-2026-71851      │          │          │                   │ 4.0.0                        │ crypto-js: crypto-js: Insufficient Entropy in Cryptographic  │
+│                                │                     │          │          │                   │                              │ Secret Generation via Vulnerable CryptoJS Dependency...      │
+│                                │                     │          │          │                   │                              │ https://avd.aquasec.com/nvd/cve-2026-71851                   │
+├────────────────────────────────┼─────────────────────┼──────────┤          ├───────────────────┼──────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│ engine.io (package.json)       │ CVE-2026-137200     │ HIGH     │          │ 6.6.11            │ 6.6.12                       │ Socket.IO: Engine.IO DoS via unhandled upgrade error         │
+│                                │                     │          │          │                   │                              │ https://avd.aquasec.com/nvd/cve-2026-137200                  │
+├────────────────────────────────┼─────────────────────┤          │          ├───────────────────┼──────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│ express-jwt (package.json)     │ CVE-2020-15084      │          │          │ 0.1.3             │ 6.0.0                        │ Authorization bypass in express-jwt                          │
+│                                │                     │          │          │                   │                              │ https://avd.aquasec.com/nvd/cve-2020-15084                   │
+├────────────────────────────────┼─────────────────────┼──────────┤          ├───────────────────┼──────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│ handlebars (package.json)      │ CVE-2026-106445     │ CRITICAL │          │ 4.7.9             │ 4.7.10                       │ handlebars: Handlebars: JavaScript Injection via Own         │
+│                                │                     │          │          │                   │                              │ Property Check Bypass                                        │
+│                                │                     │          │          │                   │                              │ https://avd.aquasec.com/nvd/cve-2026-106445                  │
+│                                ├─────────────────────┤          │          │                   │                              ├──────────────────────────────────────────────────────────────┤
+│                                │ CVE-2026-106446     │          │          │                   │                              │ handlebars: Handlebars: JavaScript Injection via AST Type    │
+│                                │                     │          │          │                   │                              │ Confusion in compile (Program.blockParams)                   │
+│                                │                     │          │          │                   │                              │ https://avd.aquasec.com/nvd/cve-2026-106446                  │
+├────────────────────────────────┼─────────────────────┼──────────┤          ├───────────────────┼──────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│ js-yaml (package.json)         │ CVE-2026-84375      │ HIGH     │          │ 3.15.0            │ 4.3.2, 3.15.2                │ js-yaml: js-yaml: Denial of Service vulnerability in YAML    │
+│                                │                     │          │          │                   │                              │ parsing                                                      │
+│                                │                     │          │          │                   │                              │ https://avd.aquasec.com/nvd/cve-2026-84375                   │
+│                                ├─────────────────────┤          │          │                   ├──────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                                │ GHSA-5p4m-2wfm-xmqj │          │          │                   │ 4.3.1, 3.15.1                │ JS-YAML: Quadratic CPU consumption in !!omap resolution (3.x │
+│                                │                     │          │          │                   │                              │ and 4.x) — CVE-2026-59870...                                 │
+│                                │                     │          │          │                   │                              │ https://github.com/advisories/GHSA-5p4m-2wfm-xmqj            │
+├────────────────────────────────┼─────────────────────┼──────────┤          ├───────────────────┼──────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│ jsonwebtoken (package.json)    │ CVE-2015-9235       │ CRITICAL │          │ 0.1.0             │ 4.2.2                        │ nodejs-jsonwebtoken: verification step bypass with an        │
+│                                │                     │          │          │                   │                              │ altered token                                                │
+│                                │                     │          │          │                   │                              │ https://avd.aquasec.com/nvd/cve-2015-9235                    │
+│                                ├─────────────────────┼──────────┤          │                   ├──────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                                │ CVE-2022-23539      │ HIGH     │          │                   │ 9.0.0                        │ jsonwebtoken: Unrestricted key type could lead to legacy     │
+│                                │                     │          │          │                   │                              │ keys usagen                                                  │
+│                                │                     │          │          │                   │                              │ https://avd.aquasec.com/nvd/cve-2022-23539                   │
+│                                ├─────────────────────┤          │          │                   ├──────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                                │ NSWG-ECO-17         │          │          │                   │ >=4.2.2                      │ Verification Bypass                                          │
+│                                ├─────────────────────┼──────────┤          ├───────────────────┼──────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                                │ CVE-2015-9235       │ CRITICAL │          │ 0.4.0             │ 4.2.2                        │ nodejs-jsonwebtoken: verification step bypass with an        │
+│                                │                     │          │          │                   │                              │ altered token                                                │
+│                                │                     │          │          │                   │                              │ https://avd.aquasec.com/nvd/cve-2015-9235                    │
+│                                ├─────────────────────┼──────────┤          │                   ├──────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                                │ CVE-2022-23539      │ HIGH     │          │                   │ 9.0.0                        │ jsonwebtoken: Unrestricted key type could lead to legacy     │
+│                                │                     │          │          │                   │                              │ keys usagen                                                  │
+│                                │                     │          │          │                   │                              │ https://avd.aquasec.com/nvd/cve-2022-23539                   │
+│                                ├─────────────────────┤          │          │                   ├──────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                                │ NSWG-ECO-17         │          │          │                   │ >=4.2.2                      │ Verification Bypass                                          │
+├────────────────────────────────┼─────────────────────┤          │          ├───────────────────┼──────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│ jws (package.json)             │ CVE-2016-1000223    │          │          │ 0.2.6             │ >=3.0.0                      │ Forgeable Public/Private Tokens                              │
+│                                │                     │          │          │                   │                              │ https://avd.aquasec.com/nvd/cve-2016-1000223                 │
+│                                ├─────────────────────┤          │          │                   ├──────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                                │ CVE-2025-65945      │          │          │                   │ 3.2.3, 4.0.1                 │ node-jws: auth0/node-jws: Improper signature verification in │
+│                                │                     │          │          │                   │                              │ HS256 algorithm                                              │
+│                                │                     │          │          │                   │                              │ https://avd.aquasec.com/nvd/cve-2025-65945                   │
+├────────────────────────────────┼─────────────────────┼──────────┤          ├───────────────────┼──────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│ lodash (package.json)          │ CVE-2019-10744      │ CRITICAL │          │ 2.4.2             │ 4.17.12                      │ nodejs-lodash: prototype pollution in defaultsDeep function  │
+│                                │                     │          │          │                   │                              │ leading to modifying properties                              │
+│                                │                     │          │          │                   │                              │ https://avd.aquasec.com/nvd/cve-2019-10744                   │
+│                                ├─────────────────────┼──────────┤          │                   ├──────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                                │ CVE-2018-16487      │ HIGH     │          │                   │ >=4.17.11                    │ lodash: Prototype pollution in utilities function            │
+│                                │                     │          │          │                   │                              │ https://avd.aquasec.com/nvd/cve-2018-16487                   │
+│                                ├─────────────────────┤          │          │                   ├──────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                                │ CVE-2021-23337      │          │          │                   │ 4.17.21                      │ nodejs-lodash: command injection via template                │
+│                                │                     │          │          │                   │                              │ https://avd.aquasec.com/nvd/cve-2021-23337                   │
+├────────────────────────────────┼─────────────────────┼──────────┼──────────┼───────────────────┼──────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│ marsdb (package.json)          │ GHSA-5mrr-rgp6-x4gr │ CRITICAL │ affected │ 0.6.11            │                              │ Command Injection in marsdb                                  │
+│                                │                     │          │          │                   │                              │ https://github.com/advisories/GHSA-5mrr-rgp6-x4gr            │
+├────────────────────────────────┼─────────────────────┼──────────┼──────────┼───────────────────┼──────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│ moment (package.json)          │ CVE-2017-18214      │ HIGH     │ fixed    │ 2.0.0             │ 2.19.3                       │ nodejs-moment: Regular expression denial of service          │
+│                                │                     │          │          │                   │                              │ https://avd.aquasec.com/nvd/cve-2017-18214                   │
+│                                ├─────────────────────┤          │          │                   ├──────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                                │ CVE-2022-24785      │          │          │                   │ 2.29.2                       │ Moment.js: Path traversal in moment.locale                   │
+│                                │                     │          │          │                   │                              │ https://avd.aquasec.com/nvd/cve-2022-24785                   │
+├────────────────────────────────┼─────────────────────┤          │          ├───────────────────┼──────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│ multer (package.json)          │ CVE-2026-113872     │          │          │ 2.4.0             │ 2.5.0                        │ multer: multer: Denial of Service via aborted request during │
+│                                │                     │          │          │                   │                              │ asynchronous file filtering...                               │
+│                                │                     │          │          │                   │                              │ https://avd.aquasec.com/nvd/cve-2026-113872                  │
+├────────────────────────────────┼─────────────────────┼──────────┤          ├───────────────────┼──────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│ proxy-addr (package.json)      │ CVE-2026-90711      │ CRITICAL │          │ 2.0.7             │ 2.0.8                        │ proxy-addr: proxy-addr vulnerable to IP spoofing via         │
+│                                │                     │          │          │                   │                              │ IPv4-mapped IPv6 trust subnet                                │
+│                                │                     │          │          │                   │                              │ https://avd.aquasec.com/nvd/cve-2026-90711                   │
+├────────────────────────────────┼─────────────────────┼──────────┤          ├───────────────────┼──────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│ sanitize-html (package.json)   │ CVE-2022-25887      │ HIGH     │          │ 1.4.2             │ 2.7.1                        │ sanitize-html: insecure global regular expression            │
+│                                │                     │          │          │                   │                              │ replacement logic may lead to ReDoS                          │
+│                                │                     │          │          │                   │                              │ https://avd.aquasec.com/nvd/cve-2022-25887                   │
+├────────────────────────────────┼─────────────────────┼──────────┤          ├───────────────────┼──────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│ tar (package.json)             │ CVE-2026-59873      │ CRITICAL │          │ 6.2.1             │ 7.5.19                       │ tar: node-tar: Denial of Service via crafted gzip bomb       │
+│                                │                     │          │          │                   │                              │ https://avd.aquasec.com/nvd/cve-2026-59873                   │
+│                                ├─────────────────────┼──────────┤          │                   ├──────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                                │ CVE-2026-23745      │ HIGH     │          │                   │ 7.5.3                        │ node-tar: tar: node-tar: Arbitrary file overwrite and        │
+│                                │                     │          │          │                   │                              │ symlink poisoning via unsanitized linkpaths...               │
+│                                │                     │          │          │                   │                              │ https://avd.aquasec.com/nvd/cve-2026-23745                   │
+│                                ├─────────────────────┤          │          │                   ├──────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                                │ CVE-2026-23950      │          │          │                   │ 7.5.4                        │ node-tar: tar: node-tar: Arbitrary file overwrite via        │
+│                                │                     │          │          │                   │                              │ Unicode path collision race condition...                     │
+│                                │                     │          │          │                   │                              │ https://avd.aquasec.com/nvd/cve-2026-23950                   │
+│                                ├─────────────────────┤          │          │                   ├──────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                                │ CVE-2026-24842      │          │          │                   │ 7.5.7                        │ node-tar: tar: node-tar: Arbitrary file creation via path    │
+│                                │                     │          │          │                   │                              │ traversal bypass in hardlink...                              │
+│                                │                     │          │          │                   │                              │ https://avd.aquasec.com/nvd/cve-2026-24842                   │
+│                                ├─────────────────────┤          │          │                   ├──────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                                │ CVE-2026-26960      │          │          │                   │ 7.5.8                        │ node-tar: node-tar: Arbitrary file read/write via malicious  │
+│                                │                     │          │          │                   │                              │ archive hardlink creation                                    │
+│                                │                     │          │          │                   │                              │ https://avd.aquasec.com/nvd/cve-2026-26960                   │
+│                                ├─────────────────────┤          │          │                   ├──────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                                │ CVE-2026-29786      │          │          │                   │ 7.5.10                       │ node-tar: hardlink path traversal via drive-relative         │
+│                                │                     │          │          │                   │                              │ linkpath                                                     │
+│                                │                     │          │          │                   │                              │ https://avd.aquasec.com/nvd/cve-2026-29786                   │
+│                                ├─────────────────────┤          │          │                   ├──────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                                │ CVE-2026-31802      │          │          │                   │ 7.5.11                       │ tar: tar: File overwrite via drive-relative symlink          │
+│                                │                     │          │          │                   │                              │ traversal                                                    │
+│                                │                     │          │          │                   │                              │ https://avd.aquasec.com/nvd/cve-2026-31802                   │
+│                                ├─────────────────────┤          │          │                   ├──────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                                │ CVE-2026-59874      │          │          │                   │ 7.5.18                       │ tar: Node-tar: Denial of Service via malformed tar archive   │
+│                                │                     │          │          │                   │                              │ header                                                       │
+│                                │                     │          │          │                   │                              │ https://avd.aquasec.com/nvd/cve-2026-59874                   │
+│                                ├─────────────────────┤          │          │                   ├──────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                                │ CVE-2026-73566      │          │          │                   │ 7.5.21                       │ tar: node-tar: Denial of Service via crafted long-path tar   │
+│                                │                     │          │          │                   │                              │ archive                                                      │
+│                                │                     │          │          │                   │                              │ https://avd.aquasec.com/nvd/cve-2026-73566                   │
+├────────────────────────────────┼─────────────────────┤          │          ├───────────────────┼──────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│ undici (package.json)          │ CVE-2026-109383     │          │          │ 5.29.0            │ 6.29.1, 7.30.1, 8.12.2       │ undici: undici: Certificate validation bypass via dropped    │
+│                                │                     │          │          │                   │                              │ TLS options in Agent                                         │
+│                                │                     │          │          │                   │                              │ https://avd.aquasec.com/nvd/cve-2026-109383                  │
+│                                ├─────────────────────┤          │          │                   ├──────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                                │ CVE-2026-12151      │          │          │                   │ 6.27.0, 7.28.0, 8.5.0        │ undici: undici: Denial of Service due to unbounded memory    │
+│                                │                     │          │          │                   │                              │ growth via WebSocket...                                      │
+│                                │                     │          │          │                   │                              │ https://avd.aquasec.com/nvd/cve-2026-12151                   │
+│                                ├─────────────────────┤          │          │                   ├──────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                                │ CVE-2026-1526       │          │          │                   │ 6.24.0, 7.24.0               │ undici: undici: Denial of Service via unbounded memory       │
+│                                │                     │          │          │                   │                              │ consumption during WebSocket permessage-deflate...           │
+│                                │                     │          │          │                   │                              │ https://avd.aquasec.com/nvd/cve-2026-1526                    │
+│                                ├─────────────────────┤          │          │                   │                              ├──────────────────────────────────────────────────────────────┤
+│                                │ CVE-2026-2229       │          │          │                   │                              │ undici: Undici: Denial of Service via invalid WebSocket      │
+│                                │                     │          │          │                   │                              │ permessage-deflate extension parameter                       │
+│                                │                     │          │          │                   │                              │ https://avd.aquasec.com/nvd/cve-2026-2229                    │
+│                                ├─────────────────────┤          │          │                   ├──────────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                                │ CVE-2026-87018      │          │          │                   │ 6.29.1, 7.30.1, 8.12.2       │ undici: undici: Denial of Service via TLS renegotiation with │
+│                                │                     │          │          │                   │                              │ mismatched certificate                                       │
+│                                │                     │          │          │                   │                              │ https://avd.aquasec.com/nvd/cve-2026-87018                   │
+└────────────────────────────────┴─────────────────────┴──────────┴──────────┴───────────────────┴──────────────────────────────┴──────────────────────────────────────────────────────────────┘
+
+/juice-shop/build/lib/insecurity.js (secrets)
+=============================================
+Total: 1 (HIGH: 1, CRITICAL: 0)
+
+HIGH: AsymmetricPrivateKey (private-key)
+════════════════════════════════════════
+Asymmetric Private Key
+────────────────────────────────────────
+ /juice-shop/build/lib/insecurity.js:55 (added by 'COPY --chown=65532:0 /juice-shop . # bui')
+────────────────────────────────────────
+  53   const z85 = __importStar(require("z85"));
+  54   exports.publicKey = node_fs_1.default ? node_fs_1.default.readFileSync('encryptionkeys/jwt.pub', 'ut
+  55 [ ----BEGIN RSA PRIVATE KEY-----****************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************-----END RSA PRIVATE
+  56   const hash = (data) => node_crypto_1.default.createHash('md5').update(data).digest('hex');
+────────────────────────────────────────
+
+
+
+/juice-shop/infrastructure/terraform/networking.tf (secrets)
+============================================================
+Total: 1 (HIGH: 1, CRITICAL: 0)
+
+HIGH: AsymmetricPrivateKey (private-key)
+════════════════════════════════════════
+Asymmetric Private Key
+────────────────────────────────────────
+ /juice-shop/infrastructure/terraform/networking.tf:171 (added by 'COPY --chown=65532:0 /juice-shop . # bui')
+────────────────────────────────────────
+ 169     name             = "${var.project_name}-tls-cert"
+ 170     certificate_body = file("${path.module}/certs/server.crt")
+ 171 [ ----BEGIN RSA PRIVATE KEY-----************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************-----END RSA PRIVATE
+ 172   
+────────────────────────────────────────
+
+
+
+/juice-shop/lib/insecurity.ts (secrets)
+=======================================
+Total: 1 (HIGH: 1, CRITICAL: 0)
+
+HIGH: AsymmetricPrivateKey (private-key)
+════════════════════════════════════════
+Asymmetric Private Key
+────────────────────────────────────────
+ /juice-shop/lib/insecurity.ts:21 (added by 'COPY --chown=65532:0 /juice-shop . # bui')
+────────────────────────────────────────
+  19   
+  20   export const publicKey = fs ? fs.readFileSync('encryptionkeys/jwt.pub', 'utf8') : 'placeholder-publi
+  21 [ ----BEGIN RSA PRIVATE KEY-----****************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************-----END RSA PRIVATE
+  22   
+────────────────────────────────────────
+
+
